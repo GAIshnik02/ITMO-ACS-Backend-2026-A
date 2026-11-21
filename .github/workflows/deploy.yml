@@ -60,4 +60,4 @@ jobs:
             cd /home/yuriy
             docker compose pull
             docker compose up -d
-            docker image prune -f
+            docker image prune -af --filter "until=168h"
