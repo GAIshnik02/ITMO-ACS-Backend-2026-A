@@ -1,0 +1,5 @@
+groups:
+  - name: spring-health
+    rules:
+      - record: service:health:up
+        expr: probe_success{job="spring-health"} * on (job, instance, service) up{job="spring-health"} or (0 * up{job="spring-health"})

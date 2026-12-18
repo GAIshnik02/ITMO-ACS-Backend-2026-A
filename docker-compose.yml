@@ -1,6 +1,14 @@
+x-spring-environment: &spring-environment
+  MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health
+  MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: never
+  MANAGEMENT_HEALTH_DISCOVERYCOMPOSITE_ENABLED: "false"
+  LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB: ${SPRING_WEB_LOG_LEVEL:-INFO}
+
 services:
   eureka-server:
     image: cr.yandex/crps79u802f4h5665al1/eureka-server:latest
+    environment:
+      <<: *spring-environment
     container_name: eureka-server
     ports:
       - "8081:8081"
@@ -9,6 +17,8 @@ services:
 
   api-gateway:
     image: cr.yandex/crps79u802f4h5665al1/api-gateway:latest
+    environment:
+      <<: *spring-environment
     container_name: api-gateway
     ports:
       - "8080:8080"
@@ -146,6 +156,9 @@ services:
 
   auth-service:
     image: cr.yandex/crps79u802f4h5665al1/auth-service:latest
+    environment:
+      <<: *spring-environment
+      SERVER_PORT: 8080
     container_name: auth-service
     depends_on:
       eureka-server:
@@ -158,6 +171,9 @@ services:
 
   property-service:
     image: cr.yandex/crps79u802f4h5665al1/property-service:latest
+    environment:
+      <<: *spring-environment
+      SERVER_PORT: 8080
     container_name: property-service
     depends_on:
       eureka-server:
@@ -169,6 +185,9 @@ services:
 
   booking-service:
     image: cr.yandex/crps79u802f4h5665al1/booking-service:latest
+    environment:
+      <<: *spring-environment
+      SERVER_PORT: 8080
     container_name: booking-service
     depends_on:
       eureka-server:
@@ -180,6 +199,9 @@ services:
 
   payment-service:
     image: cr.yandex/crps79u802f4h5665al1/payment-service:latest
+    environment:
+      <<: *spring-environment
+      SERVER_PORT: 8080
     container_name: payment-service
     depends_on:
       eureka-server:
@@ -191,6 +213,9 @@ services:
 
   chat-service:
     image: cr.yandex/crps79u802f4h5665al1/chat-service:latest
+    environment:
+      <<: *spring-environment
+      SERVER_PORT: 8080
     container_name: chat-service
     depends_on:
       eureka-server:
@@ -202,6 +227,9 @@ services:
 
   reviews-service:
     image: cr.yandex/crps79u802f4h5665al1/reviews-service:latest
+    environment:
+      <<: *spring-environment
+      SERVER_PORT: 8080
     container_name: reviews-service
     depends_on:
       eureka-server:
@@ -211,9 +239,89 @@ services:
     networks:
       - microservices-net
 
+  grafana:
+    image: grafana/grafana:12.1.1
+    restart: unless-stopped
+    ports:
+      - "${GRAFANA_BIND_ADDRESS:-127.0.0.1}:${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks: [monitoring]
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    extra_hosts:
+      - "vm-host:${NODE_EXPORTER_HOST:-host-gateway}"
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    networks: [monitoring]
+
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=${NODE_EXPORTER_LISTEN_ADDRESS:-0.0.0.0:9100}
+    volumes:
+      - /:/host:ro,rslave
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.27.0
+    restart: unless-stopped
+    command: [--config.file=/etc/blackbox/blackbox.yml]
+    volumes:
+      - ./monitoring/blackbox:/etc/blackbox:ro
+    networks: [monitoring, microservices-net]
+
+  loki:
+    image: grafana/loki:3.5.5
+    restart: unless-stopped
+    command: [-config.file=/etc/loki/loki.yml]
+    volumes:
+      - ./monitoring/loki:/etc/loki:ro
+      - loki-data:/loki
+    networks: [monitoring]
+
+  docker-api:
+    image: tecnativa/docker-socket-proxy@sha256:2f1c79c16e1fb537eefaa200fb0a849a2c0356b73222f94cde252fa9de8dcfc4
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      NETWORKS: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [docker-logs]
+
+  alloy:
+    image: grafana/alloy:v1.21.0
+    restart: unless-stopped
+    command: [run, --storage.path=/var/lib/alloy, /etc/alloy/config.alloy]
+    volumes:
+      - ./monitoring/alloy:/etc/alloy:ro
+      - alloy-data:/var/lib/alloy
+    networks: [monitoring, docker-logs]
+
 networks:
   microservices-net:
     driver: bridge
+  monitoring:
+  docker-logs:
+    internal: true
 
 volumes:
   auth-data:
@@ -222,3 +330,7 @@ volumes:
   payment-data:
   chat-data:
   review-data:
+  grafana-data:
+  prometheus-data:
+  loki-data:
+  alloy-data:

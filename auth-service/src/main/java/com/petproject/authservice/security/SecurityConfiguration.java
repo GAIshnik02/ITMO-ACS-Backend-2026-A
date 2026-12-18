@@ -29,6 +29,7 @@ public class SecurityConfiguration {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/api/v**/auth/login", "/api/v**/auth/register", "/api/v**/auth/refresh").permitAll()
                         .requestMatchers("/api/v**/users/me/**").permitAll()
                         .requestMatchers("/api/v**/admin/**").hasRole("ADMIN")

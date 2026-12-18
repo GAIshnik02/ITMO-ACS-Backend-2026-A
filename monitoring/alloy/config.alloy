@@ -1,0 +1,28 @@
+discovery.docker "containers" {
+  host = "tcp://docker-api:2375"
+  refresh_interval = "5s"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex = "/(.+)"
+    target_label = "container"
+  }
+}
+
+loki.source.docker "containers" {
+  host = "tcp://docker-api:2375"
+  targets = discovery.relabel.containers.output
+  labels = { job = "docker" }
+  refresh_interval = "5s"
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

@@ -37,3 +37,11 @@ out/
 .vscode/
 .gitattributes
 /typespec
+
+# Local Compose credentials
+.env
+.env.*
+!.env.example
+
+# Local upstream Sentry installation and generated credentials.
+/.local/sentry/

@@ -1,0 +1,16 @@
+- targets: [http://eureka-server:8081/actuator/health]
+  labels: {service: eureka-server}
+- targets: [http://api-gateway:8080/actuator/health]
+  labels: {service: api-gateway}
+- targets: [http://auth-service:8080/actuator/health]
+  labels: {service: auth-service}
+- targets: [http://property-service:8080/actuator/health]
+  labels: {service: property-service}
+- targets: [http://booking-service:8080/actuator/health]
+  labels: {service: booking-service}
+- targets: [http://payment-service:8080/actuator/health]
+  labels: {service: payment-service}
+- targets: [http://chat-service:8080/actuator/health]
+  labels: {service: chat-service}
+- targets: [http://reviews-service:8080/actuator/health]
+  labels: {service: reviews-service}
