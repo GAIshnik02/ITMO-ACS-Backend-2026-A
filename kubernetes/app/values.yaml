@@ -1,5 +1,8 @@
 registry: ""
 imageTag: lab-7
+defaultResources:
+  requests: {cpu: 100m, memory: 320Mi}
+  limits: {cpu: "1", memory: 768Mi}
 services:
   eureka-server:
     port: 8081

@@ -121,7 +121,8 @@ Set-ConfigMap 'alloy-config' @("$PSScriptRoot/monitoring/config.alloy")
 Set-ConfigMap 'grafana-datasources' @("$monitor/grafana/provisioning/datasources/monitoring.yml")
 Set-ConfigMap 'grafana-provisioning' @("$monitor/grafana/provisioning/dashboards/lab-6.yml")
 $dashboard = (Get-Content "$monitor/grafana/dashboards/lab-6.json" -Raw).Replace('job=\"docker\"', 'job=\"kubernetes\"').Replace('Lab 6 - VM and microservices','Lab 7 - Kubernetes and microservices')
-@{apiVersion='v1'; kind='ConfigMap'; metadata=@{name='grafana-dashboard'; namespace='acs'}; data=@{'lab-7.json'=$dashboard}} | ConvertTo-Json -Depth 6 -Compress | & kubectl apply -f -
+$loadDashboard = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'load-testing/dashboard.json'))
+@{apiVersion='v1'; kind='ConfigMap'; metadata=@{name='grafana-dashboard'; namespace='acs'}; data=@{'lab-7.json'=$dashboard; 'lab-10.json'=$loadDashboard}} | ConvertTo-Json -Depth 6 -Compress | & kubectl apply -f -
 if ($LASTEXITCODE -ne 0) { throw 'Failed to provision Grafana dashboard.' }
 Invoke-Kube apply -f "$PSScriptRoot/monitoring/monitoring.yaml"
 foreach ($component in @('prometheus', 'blackbox-exporter', 'loki', 'alloy', 'grafana')) {

@@ -8,6 +8,34 @@ scrape_configs:
       - names: [node-exporter.acs.svc.cluster.local]
         type: A
         port: 9100
+  - job_name: cadvisor
+    scheme: https
+    kubernetes_sd_configs:
+      - role: node
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    relabel_configs:
+      - target_label: __address__
+        replacement: kubernetes.default.svc:443
+      - source_labels: [__meta_kubernetes_node_name]
+        target_label: __metrics_path__
+        replacement: /api/v1/nodes/${1}/proxy/metrics/cadvisor
+      - source_labels: [__meta_kubernetes_node_name]
+        target_label: node
+      - source_labels: [__meta_kubernetes_node_name]
+        target_label: instance
+    metric_relabel_configs:
+      - source_labels: [namespace]
+        regex: acs
+        action: keep
+      - source_labels: [container]
+        regex: '(|POD)'
+        action: drop
+      - source_labels: [__name__]
+        regex: 'container_cpu_usage_seconds_total|container_memory_working_set_bytes|container_cpu_cfs_periods_total|container_cpu_cfs_throttled_periods_total'
+        action: keep
   - job_name: spring-health
     metrics_path: /probe
     scrape_timeout: 10s

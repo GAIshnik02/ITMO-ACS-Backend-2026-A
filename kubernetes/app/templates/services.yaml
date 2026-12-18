@@ -1,5 +1,6 @@
 {{- $registry := required "Set registry to cr.yandex/<registry-id>" .Values.registry -}}
 {{- range $name, $service := .Values.services }}
+{{- $hpa := $service.hpa | default dict }}
 ---
 apiVersion: v1
 kind: Service
@@ -18,7 +19,9 @@ kind: Deployment
 metadata:
   name: {{ $name }}
 spec:
+  {{- if not $hpa.enabled }}
   replicas: {{ $service.replicas | default 1 }}
+  {{- end }}
   selector:
     matchLabels:
       app: {{ $name }}
@@ -103,10 +106,5 @@ spec:
               port: http
             periodSeconds: 15
           resources:
-            requests:
-              cpu: 100m
-              memory: 320Mi
-            limits:
-              cpu: "1"
-              memory: 768Mi
+            {{- toYaml (mergeOverwrite (deepCopy $.Values.defaultResources) ($service.resources | default dict)) | nindent 12 }}
 {{- end }}

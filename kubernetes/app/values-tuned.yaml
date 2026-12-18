@@ -1,0 +1,14 @@
+# Tuning based on baseline and HPA test measurements.
+services:
+  api-gateway:
+    hpa:
+      minReplicas: 2
+    resources:
+      requests: {cpu: 150m, memory: 320Mi}
+      limits: {cpu: 1500m, memory: 768Mi}
+  property-service:
+    hpa:
+      minReplicas: 2
+    resources:
+      requests: {cpu: 250m, memory: 512Mi}
+      limits: {cpu: 1500m, memory: 768Mi}
