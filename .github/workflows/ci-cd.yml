@@ -1,0 +1,130 @@
+name: CI/CD to Yandex Cloud K3s
+
+on:
+  push:
+    branches: [hw-8]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acs-cloud-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        service: [eureka-server, api-gateway, auth-service, property-service, booking-service, payment-service, chat-service, reviews-service]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: acs_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d acs_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/acs_ci
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: localhost:9092
+      APP_KAFKA_TOPICREPLICATIONFACTOR: '1'
+      EUREKA_CLIENT_REGISTERWITHEUREKA: 'false'
+      EUREKA_CLIENT_FETCHREGISTRY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '23'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Start Kafka for messaging services
+        if: contains(fromJSON('["property-service","booking-service","payment-service","reviews-service"]'), matrix.service)
+        run: |
+          docker run -d --name ci-kafka -p 9092:9092 apache/kafka:4.0.0
+          for attempt in {1..30}; do
+            if docker exec ci-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs ci-kafka
+          exit 1
+      - name: Gradle tests
+        working-directory: ${{ matrix.service }}
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+          ./gradlew --no-daemon --max-workers=2 test
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-${{ matrix.service }}
+          path: ${{ matrix.service }}/build/test-results/test/
+          if-no-files-found: warn
+
+  build-and-push:
+    name: Build and publish ${{ matrix.service }}
+    needs: test
+    if: github.ref == 'refs/heads/hw-8'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        service: [eureka-server, api-gateway, auth-service, property-service, booking-service, payment-service, chat-service, reviews-service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Login to Yandex Container Registry
+        uses: yc-actions/yc-cr-login@v3
+        with:
+          yc-sa-json-credentials: ${{ secrets.YC_SA_JSON_CREDENTIALS }}
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          build-args: SERVICE=${{ matrix.service }}
+          platforms: linux/amd64
+          push: true
+          tags: cr.yandex/${{ secrets.YC_REGISTRY_ID }}/${{ matrix.service }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+          provenance: false
+
+  deploy:
+    name: Deploy to K3s and smoke test
+    needs: build-and-push
+    if: github.ref == 'refs/heads/hw-8'
+    runs-on: [self-hosted, linux, x64, acs-k3s]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.19.0
+      - name: Obtain fresh registry IAM token
+        id: iam
+        uses: yc-actions/yc-iam-token@v1
+        with:
+          yc-sa-json-credentials: ${{ secrets.YC_SA_JSON_CREDENTIALS }}
+      - name: Deploy the tested commit
+        env:
+          REGISTRY_ID: ${{ secrets.YC_REGISTRY_ID }}
+          REGISTRY_TOKEN: ${{ steps.iam.outputs.token }}
+          IMAGE_TAG: ${{ github.sha }}
+          KUBECONFIG: /home/acs-runner/.kube/config
+        run: bash kubernetes/ci/deploy.sh
