@@ -1,0 +1,35 @@
+registry: ""
+imageTag: lab-7
+services:
+  eureka-server:
+    port: 8081
+  api-gateway:
+    port: 8080
+  auth-service:
+    port: 8080
+    database: auth_db
+    role: auth
+  property-service:
+    port: 8080
+    database: property_db
+    role: property
+    kafka: true
+  booking-service:
+    port: 8080
+    database: booking_db
+    role: booking
+    kafka: true
+  payment-service:
+    port: 8080
+    database: payment_db
+    role: payment
+    kafka: true
+  chat-service:
+    port: 8080
+    database: chat_db
+    role: chat
+  reviews-service:
+    port: 8080
+    database: reviews_db
+    role: reviews
+    kafka: true

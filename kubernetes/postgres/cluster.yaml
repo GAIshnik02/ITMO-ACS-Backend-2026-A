@@ -1,0 +1,39 @@
+apiVersion: acid.zalan.do/v1
+kind: postgresql
+metadata:
+  name: acs-postgres
+  namespace: acs
+spec:
+  teamId: acs
+  numberOfInstances: 2
+  postgresql:
+    version: "16"
+  volume:
+    size: 5Gi
+    storageClass: local-path
+  users:
+    auth: []
+    property: []
+    booking: []
+    payment: []
+    chat: []
+    reviews: []
+  databases:
+    auth_db: auth
+    property_db: property
+    booking_db: booking
+    payment_db: payment
+    chat_db: chat
+    reviews_db: reviews
+  patroni:
+    synchronous_mode: true
+    synchronous_mode_strict: false
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  enableMasterLoadBalancer: false
+  enableReplicaLoadBalancer: false

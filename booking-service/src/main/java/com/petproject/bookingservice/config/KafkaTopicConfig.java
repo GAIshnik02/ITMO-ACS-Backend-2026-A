@@ -22,6 +22,9 @@ public class KafkaTopicConfig {
     @Value("${spring.kafka.bootstrap-servers:localhost:9092}")
     private String bootstrapServers;
 
+    @Value("${app.kafka.topic-replication-factor:1}")
+    private int topicReplicationFactor;
+
     @Bean
     public ConsumerFactory<String, SetPaymentIdEvent> consumerFactory() {
         Map<String, Object> props = new HashMap<>();
@@ -49,7 +52,7 @@ public class KafkaTopicConfig {
     public NewTopic propertyRatingUpdatedTopic() {
         return TopicBuilder.name("payment.status.updated")
                            .partitions(1)
-                           .replicas(1)
+                           .replicas(topicReplicationFactor)
                            .build();
     }
 

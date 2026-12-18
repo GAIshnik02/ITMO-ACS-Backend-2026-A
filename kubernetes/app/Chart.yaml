@@ -1,0 +1,5 @@
+apiVersion: v2
+name: acs-app
+description: ITMO ACS Spring Boot services
+type: application
+version: 0.1.0

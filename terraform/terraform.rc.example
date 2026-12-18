@@ -1,0 +1,10 @@
+# Optional Terraform CLI configuration for networks where registry.terraform.io is unavailable.
+provider_installation {
+  network_mirror {
+    url     = "https://terraform-mirror.yandexcloud.net/"
+    include = ["registry.terraform.io/*/*"]
+  }
+  direct {
+    exclude = ["registry.terraform.io/*/*"]
+  }
+}

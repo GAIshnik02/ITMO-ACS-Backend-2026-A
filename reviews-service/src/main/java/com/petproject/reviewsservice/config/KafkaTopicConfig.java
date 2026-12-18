@@ -23,10 +23,14 @@ public class KafkaTopicConfig {
     @Value("${spring.kafka.bootstrap-servers:localhost:9092}")
     private String bootstrapServers;
 
+    @Value("${app.kafka.topic-replication-factor:1}")
+    private int topicReplicationFactor;
+
     @Bean
     public ProducerFactory<String, Object> producerFactory() {
         Map<String, Object> configProps = new HashMap<>();
         configProps.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
+        configProps.put(ProducerConfig.ACKS_CONFIG, "all");
         configProps.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         configProps.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JacksonJsonSerializer.class);
         configProps.put(JacksonJsonSerializer.ADD_TYPE_INFO_HEADERS, false);
@@ -42,7 +46,7 @@ public class KafkaTopicConfig {
     public NewTopic propertyRatingUpdatedTopic() {
         return TopicBuilder.name("property.rating.updated")
                            .partitions(1)
-                           .replicas(1)
+                           .replicas(topicReplicationFactor)
                            .build();
     }
 

@@ -1,0 +1,112 @@
+{{- $registry := required "Set registry to cr.yandex/<registry-id>" .Values.registry -}}
+{{- range $name, $service := .Values.services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  selector:
+    app: {{ $name }}
+  ports:
+    - name: http
+      port: {{ $service.port }}
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  replicas: {{ $service.replicas | default 1 }}
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+    spec:
+      imagePullSecrets:
+        - name: yandex-registry
+      containers:
+        - name: {{ $name }}
+          image: {{ printf "%s/%s:%s" $registry $name $.Values.imageTag | quote }}
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: {{ $service.port }}
+          env:
+            - name: SERVER_PORT
+              value: {{ $service.port | quote }}
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=60 -XX:ActiveProcessorCount=2
+            - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
+              value: health
+            - name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS
+              value: never
+            - name: MANAGEMENT_HEALTH_DISCOVERYCOMPOSITE_ENABLED
+              value: "false"
+            - name: EUREKA_INSTANCE_PREFERIPADDRESS
+              value: "true"
+            - name: EUREKA_INSTANCE_IPADDRESS
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            {{- if $service.database }}
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://acs-postgres:5432/{{ $service.database }}?sslmode=require
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $service.role }}.acs-postgres.credentials.postgresql.acid.zalan.do
+                  key: username
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $service.role }}.acs-postgres.credentials.postgresql.acid.zalan.do
+                  key: password
+            - name: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+              value: "5"
+            - name: JWT_ACCESS_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: acs-secrets
+                  key: jwt-access
+            {{- if eq $name "auth-service" }}
+            - name: JWT_REFRESH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: acs-secrets
+                  key: jwt-refresh
+            {{- end }}
+            {{- end }}
+            {{- if $service.kafka }}
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: APP_KAFKA_TOPICREPLICATIONFACTOR
+              value: "3"
+            {{- end }}
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 100m
+              memory: 320Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+{{- end }}

@@ -1,0 +1,27 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: vm
+    dns_sd_configs:
+      - names: [node-exporter.acs.svc.cluster.local]
+        type: A
+        port: 9100
+  - job_name: spring-health
+    metrics_path: /probe
+    scrape_timeout: 10s
+    params:
+      module: [spring_health]
+    file_sd_configs:
+      - files: [/etc/prometheus/health-targets.yml]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [service]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+rule_files:
+  - /etc/prometheus/rules.yml
