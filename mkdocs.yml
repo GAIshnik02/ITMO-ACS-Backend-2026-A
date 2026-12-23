@@ -1,0 +1,18 @@
+site_name: ITMO ACS Backend
+site_description: Документация микросервисного веб-приложения аренды жилья
+docs_dir: docs
+site_dir: site
+theme:
+  name: mkdocs
+  locale: ru
+nav:
+  - Главная: index.md
+  - Архитектура: architecture.md
+  - Запуск: getting-started.md
+  - API: api.md
+  - Postman: postman.md
+hooks:
+  - docs_hook.py
+markdown_extensions:
+  - tables
+  - fenced_code

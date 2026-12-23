@@ -45,3 +45,18 @@ out/
 
 # Local upstream Sentry installation and generated credentials.
 /.local/sentry/
+
+# Lab 7 local Terraform state and cluster credentials
+/terraform/.terraform/
+/terraform/*.tfstate*
+/terraform/*.tfvars
+/terraform/*.tfvars.json
+/terraform/*.tfplan
+/terraform/crash*.log
+/terraform/kubeconfig.yaml
+/terraform/.lab7-*
+/kubernetes/load-testing/results/
+
+# Generated MkDocs site and Python cache
+/site/
+/__pycache__/
