@@ -25,8 +25,12 @@ info:
 servers:
   - url: http://localhost:8080/api/v1
     description: Локальный Gateway (development)
-  - url: https://api.itmo-acs.ru/api/v1
-    description: Production сервер
+  - url: https://{host}/api/v1
+    description: Облачный Gateway после развёртывания
+    variables:
+      host:
+        default: 89.169.153.99
+        description: Публичный адрес действующего балансировщика (адрес демонстрации может измениться)
 
 tags:
   - name: Authentication
@@ -744,6 +748,7 @@ paths:
         - Users
       summary: Получить публичную информацию о пользователе
       operationId: getUserById
+      security: []
       parameters:
         - name: user_id
           in: path
@@ -927,7 +932,7 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdatePropertyRequest'
       responses:
-        '200':
+        '202':
           description: Объявление обновлено
           content:
             application/json:
@@ -974,7 +979,7 @@ paths:
             schema:
               $ref: '#/components/schemas/UpdatePropertyImage'
       responses:
-        '200':
+        '202':
           description: Изображения добавлены
           content:
             application/json:
@@ -1012,6 +1017,7 @@ paths:
         - Properties
       summary: Проверить существование объявления (внутренний эндпоинт)
       operationId: isPropertyExists
+      security: []
       parameters:
         - name: property_id
           in: path
@@ -1033,6 +1039,7 @@ paths:
         - Properties
       summary: Получить ID владельца объявления (внутренний эндпоинт)
       operationId: getOwnerId
+      security: []
       parameters:
         - name: property_id
           in: path
@@ -1470,7 +1477,6 @@ paths:
         - Reviews
       summary: Получить все отзывы об объявлении
       operationId: getAllReviews
-      security: []
       parameters:
         - name: propertyId
           in: path

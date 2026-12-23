@@ -56,3 +56,7 @@ out/
 /terraform/kubeconfig.yaml
 /terraform/.lab7-*
 /kubernetes/load-testing/results/
+
+# Generated MkDocs site and Python cache
+/site/
+/__pycache__/

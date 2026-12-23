@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ITMO ACS Backend — Swagger UI</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui.css">
+</head>
+<body>
+  <p><a href="../">Документация ITMO ACS Backend</a></p>
+  <div id="swagger-ui"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-bundle.js" crossorigin="anonymous"></script>
+  <script>
+    window.onload = () => SwaggerUIBundle({
+      url: '../assets/openapi.yaml',
+      dom_id: '#swagger-ui',
+      validatorUrl: null,
+      persistAuthorization: false
+    });
+  </script>
+</body>
+</html>
